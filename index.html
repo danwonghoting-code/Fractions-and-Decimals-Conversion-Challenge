@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>分數和小數互換大挑戰 6.0</title>
+    <style>
+        :root {
+            --primary-color: #4CAF50;
+            --secondary-color: #2196F3;
+            --bg-color: #f0f7ff;
+        }
+
+        body {
+            font-family: 'PingFang HK', 'Microsoft JhengHei', sans-serif;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background-color: var(--bg-color);
+        }
+
+        #game-container, #result-screen {
+            width: 90%;
+            max-width: 600px;
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+
+        #result-screen { display: none; }
+
+        .header-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            font-weight: bold;
+            color: #555;
+        }
+
+        .progress-container {
+            width: 100%;
+            height: 10px;
+            background: #eee;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        #progress-bar {
+            width: 0%;
+            height: 100%;
+            background: var(--primary-color);
+            transition: width 0.3s;
+        }
+
+        .question-area {
+            font-size: 1.4rem;
+            margin: 20px 0;
+            padding: 20px;
+            background: #fafafa;
+            border: 2px dashed #ddd;
+            border-radius: 12px;
+            min-height: 140px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .fraction-display {
+            display: inline-flex;
+            align-items: center;
+            font-size: 2.5rem;
+        }
+        .frac-group {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            margin-left: 8px;
+        }
+        .num-top { border-bottom: 3px solid #333; padding: 0 10px; line-height: 1.1; }
+        .den-bottom { padding: 0 10px; line-height: 1.1; }
+
+        .input-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            margin: 25px 0;
+            min-height: 120px;
+        }
+
+        .mixed-input-wrapper { display: flex; align-items: center; }
+        .frac-input-stack { display: flex; flex-direction: column; gap: 5px; margin-left: 10px; }
+
+        input {
+            border: 2px solid #ccc;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 1.4rem;
+        }
+        input:focus { border-color: var(--secondary-color); outline: none; box-shadow: 0 0 8px rgba(33,150,243,0.2); }
+
+        .int-field { width: 95px; height: 80px; font-size: 2.2rem; }
+        .frac-field { width: 110px; height: 45px; }
+        .frac-line { height: 3px; background: #333; width: 100%; }
+
+        button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 15px 50px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 #388E3C;
+        }
+        button:active { transform: translateY(2px); box-shadow: 0 2px 0 #388E3C; }
+        button:disabled { background-color: #ccc; box-shadow: none; }
+
+        #timer { color: var(--secondary-color); font-family: monospace; font-size: 1.2rem; }
+        #feedback { margin-top: 20px; min-height: 40px; font-weight: bold; font-size: 1rem; line-height: 1.4; }
+        
+        .highlight { color: var(--secondary-color); font-weight: bold; font-size: 2rem; }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div class="header-info">
+        <span>第 <span id="q-count">1</span> / 20 題</span>
+        <span id="timer">00:00</span>
+        <span>連勝: <span id="streak-ui">0</span>🔥</span>
+    </div>
+    
+    <div class="progress-container">
+        <div id="progress-bar"></div>
+    </div>
+
+    <div id="question-text" style="font-weight: bold; color: #666; margin-bottom: 5px;"></div>
+    <div class="question-area" id="display-area"></div>
+    <div class="input-container" id="input-area"></div>
+
+    <button id="submit-btn" onclick="checkAnswer()">提交答案 (Enter)</button>
+    <div id="feedback"></div>
+</div>
+
+<div id="result-screen">
+    <h1 style="color: var(--primary-color);">🎊 任務達成！ 🎊</h1>
+    <hr>
+    <div class="result-stat" style="margin:20px 0; font-size:1.3rem;">完成總時間：<br><span id="final-time" class="highlight">00:00</span></div>
+    <div class="result-stat" style="margin:20px 0; font-size:1.3rem;">最高連勝紀錄：<br><span id="max-streak" class="highlight">0</span> 次</div>
+    <div class="result-stat" style="margin:20px 0; font-size:1.3rem;">總得分：<br><span id="final-score" class="highlight">0</span> 分</div>
+    <button onclick="location.reload()" style="margin-top:20px; background: var(--secondary-color); box-shadow: 0 4px 0 #1565C0;">重新挑戰</button>
+</div>
+
+<script>
+    let score = 0, streak = 0, maxStreak = 0, currentQuestionNum = 0;
+    const totalQuestions = 20;
+    let startTime, timerInterval, currentData = {};
+    const specialFactors = [2, 4, 5, 8, 20, 25, 40, 50, 125, 200, 250, 500];
+
+    function startTimer() {
+        startTime = Date.now();
+        timerInterval = setInterval(() => {
+            let elapsed = Date.now() - startTime;
+            let m = Math.floor(elapsed / 60000);
+            let s = Math.floor((elapsed % 60000) / 1000);
+            document.getElementById('timer').innerText = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        }, 1000);
+    }
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !document.getElementById('submit-btn').disabled) checkAnswer();
+    });
+
+    function generate() {
+        currentQuestionNum++;
+        if (currentQuestionNum > totalQuestions) { endGame(); return; }
+
+        document.getElementById('q-count').innerText = currentQuestionNum;
+        document.getElementById('progress-bar').style.width = `${((currentQuestionNum - 1) / totalQuestions) * 100}%`;
+        document.getElementById('submit-btn').disabled = false;
+        document.getElementById('feedback').innerText = "";
+
+        const type = Math.random() > 0.5 ? 'F2D' : 'D2F';
+        const display = document.getElementById('display-area'), inputArea = document.getElementById('input-area'), qText = document.getElementById('question-text');
+        
+        let intPart = (Math.random() < 0.25) ? 0 : Math.floor(Math.random() * 101);
+
+        if (type === 'F2D') {
+            qText.innerText = "請將分數轉換為最簡小數：";
+            let den;
+            // 控制分母難度
+            if (currentQuestionNum <= 4) den = 10;
+            else if (currentQuestionNum <= 8) den = 100;
+            else if (currentQuestionNum <= 12) den = 1000;
+            else if (currentQuestionNum <= 16) den = specialFactors[Math.floor(Math.random() * specialFactors.length)];
+            else den = 10000;
+
+            let num;
+            if (currentQuestionNum <= 8) {
+                // 前 8 題：確保分子夠大，不會讓小數點後出現 0 (如 100 分母時分子 >= 10)
+                let minNum = (den >= 10) ? den/10 : 1;
+                num = Math.floor(Math.random() * (den - minNum)) + minNum;
+            } else {
+                // 9 題後：可能出現小分子產生 0.00x
+                num = (Math.random() < 0.5) ? Math.floor(Math.random() * Math.min(den/10, 50)) + 1 : Math.floor(Math.random() * (den - 1)) + 1;
+            }
+
+            currentData = { type, ans: (intPart + num/den).toString() };
+            display.innerHTML = `<div class="fraction-display"><span>${intPart || ''}</span><div class="frac-group"><div class="num-top">${num}</div><div class="den-bottom">${den}</div></div></div>`;
+            inputArea.innerHTML = `<input type="text" id="ans-single" style="width:240px; height:60px; font-size:2.2rem;" placeholder="0.0" inputmode="decimal">`;
+            document.getElementById('ans-single').focus();
+
+        } else {
+            qText.innerText = "請將小數轉換為分數 (整數 0 可留空，分子撇除前導 0)：";
+            let prec;
+            if (currentQuestionNum <= 4) prec = 1;
+            else if (currentQuestionNum <= 8) prec = 2;
+            else if (currentQuestionNum <= 14) prec = 3;
+            else prec = (Math.random() > 0.5 ? 3 : 4);
+
+            let den = Math.pow(10, prec);
+            let num;
+
+            if (currentQuestionNum <= 8) {
+                // 前 8 題：分子必須大於分母的 1/10，確保十分位不為 0
+                let minNum = den / 10;
+                num = Math.floor(Math.random() * (den - minNum)) + minNum;
+            } else {
+                // 9 題後：高機率強制生成帶 0 小數
+                if (Math.random() < 0.7 && prec >= 2) {
+                    num = Math.floor(Math.random() * (Math.pow(10, prec-1) - 1)) + 1;
+                } else {
+                    num = Math.floor(Math.random() * (den - 1)) + 1;
+                }
+            }
+
+            let decStr = num.toString().padStart(prec, '0').replace(/0+$/, "");
+            if (!decStr) { decStr = "5"; prec = 1; num = 5; } 
+            else { prec = decStr.length; num = parseInt(decStr); }
+
+            let floatText = intPart + "." + decStr;
+            currentData = { type, ansInt: intPart, ansNum: num, ansDen: Math.pow(10, prec), val: parseFloat(floatText) };
+
+            display.innerHTML = `<span style="font-size:3.5rem; color:var(--secondary-color); font-weight:bold;">${floatText}</span>`;
+            inputArea.innerHTML = `
+                <div class="mixed-input-wrapper">
+                    <input type="number" id="ans-int" class="int-field" placeholder="${intPart === 0 ? '空/0' : '整'}">
+                    <div class="frac-input-stack">
+                        <input type="text" id="ans-num" class="frac-field" placeholder="分子" inputmode="numeric">
+                        <div class="frac-line"></div>
+                        <input type="number" id="ans-den" class="frac-field" placeholder="分母">
+                    </div>
+                </div>`;
+            document.getElementById('ans-int').focus();
+        }
+    }
+
+    function checkAnswer() {
+        const fb = document.getElementById('feedback');
+        let isCorrect = false, msg = "";
+
+        if (currentData.type === 'F2D') {
+            let userVal = document.getElementById('ans-single').value.trim();
+            if (!userVal) return;
+            if (userVal.includes('.') && userVal.endsWith('0')) msg = "注意：小數末尾的「0」必須刪去。";
+            else if (parseFloat(userVal) === parseFloat(currentData.ans)) isCorrect = true;
+            else msg = "計算有誤，再試一次。";
+        } else {
+            let uIntRaw = document.getElementById('ans-int').value.trim();
+            let uNumRaw = document.getElementById('ans-num').value.trim();
+            let uDenRaw = document.getElementById('ans-den').value.trim();
+            if (uNumRaw==="" || uDenRaw==="") return;
+            let uInt = (uIntRaw === "") ? 0 : parseInt(uIntRaw);
+
+            if (uNumRaw.length > 1 && uNumRaw.startsWith('0')) {
+                msg = "分子錯誤：請刪去前導的「0」（例如寫 6 而不是 06）。";
+            } else {
+                let uNum = parseInt(uNumRaw);
+                let uDen = parseInt(uDenRaw);
+                if (uInt === currentData.ansInt && uNum === currentData.ansNum && uDen === currentData.ansDen) isCorrect = true;
+                else if (uDen !== 0 && Math.abs((uInt + uNum/uDen) - currentData.val) < 0.000001) isCorrect = true;
+                else msg = `數值錯誤，分母應為 ${currentData.ansDen}。`;
+            }
+        }
+
+        if (isCorrect) {
+            document.getElementById('submit-btn').disabled = true;
+            score += 10; streak++;
+            maxStreak = Math.max(maxStreak, streak);
+            fb.innerHTML = "<span style='color:green'>✅ 答對了！</span>";
+            document.getElementById('streak-ui').innerText = streak;
+            setTimeout(generate, 1000);
+        } else {
+            streak = 0;
+            document.getElementById('streak-ui').innerText = streak;
+            fb.innerHTML = `<span style='color:red'>❌ ${msg}</span>`;
+            document.getElementById('game-container').style.animation = "shake 0.4s";
+            setTimeout(() => { document.getElementById('game-container').style.animation = ""; }, 400);
+        }
+    }
+
+    function endGame() {
+        clearInterval(timerInterval);
+        document.getElementById('game-container').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'block';
+        document.getElementById('final-time').innerText = document.getElementById('timer').innerText;
+        document.getElementById('max-streak').innerText = maxStreak;
+        document.getElementById('final-score').innerText = score;
+    }
+
+    window.onload = () => { startTimer(); generate(); };
+</script>
+</body>
+</html>
